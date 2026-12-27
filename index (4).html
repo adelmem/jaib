@@ -893,7 +893,7 @@ function importSheet(text){
           const t={id:nextId(),day:r.day,amount:r.amount,cat:key,note:r.note,kind:r.kind,synced:true};
           if(b.dataset.imp==='replace'||!have.has(fingerprint(t,catOf(t.cat,t.kind).name))){D.txs.push(t);added.push(t.id);have.add(fingerprint(t,catOf(t.cat,t.kind).name))}
         });
-        save();closeSheet();render();toast('اتضاف '+added.length+' حركة ✓');
+        save();closeSheet();render();toast('اتضاف '+isoN(added.length)+' حركة ✓');
       };
       if(b.dataset.imp==='replace')ask('استبدال كل الحركات؟','ده هيمسح '+D.txs.length+' حركة موجودة ويحط '+rows.length+' من الملف. مفيش رجوع.', 'استبدل',()=>{D.txs=[];apply()});
       else apply();
@@ -990,6 +990,8 @@ if(!D.welcomed&&!D.set.budget&&!D.txs.length){setTimeout(welcomeSheet,500)}
 /* ═══ جيب — الأقساط والملاحظات والترحيل ═══ */
 
 /* ── أدوات ── */
+function nn(v){return '<span class="num">'+v+'</span>'}
+function isoN(v){return '\u2066'+v+'\u2069'}
 function planById(id){return (D.plans||[]).find(p=>p.id===id)}
 function instFlat(){const a=[];(D.plans||[]).forEach(p=>(p.items||[]).forEach(it=>a.push({p,it})));return a}
 function planPaid(p){return (p.items||[]).filter(i=>i.paid).length}
@@ -1036,7 +1038,7 @@ function planCardHTML(p){
       <div class="card-x num" style="font-weight:800">${plain(total)}</div></div>
     <div class="bar" style="margin:6px 0 8px"><i style="width:${frac*100}%;background:linear-gradient(90deg,var(--brand),var(--brand-2))"></i></div>
     <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
-      <span>${paid} من ${n} مدفوعة</span>
+      <span>${nn(paid)} من ${nn(n)} مدفوعة</span>
       <span>${nx?('الجاي '+dueWord(nx.due)+' · '+plain(nx.amount)):'خلصت ✓'}</span>
     </div>
   </div>`;
@@ -1080,7 +1082,7 @@ function openPlan(id){
     const late=!it.paid&&it.due<todayISO();
     return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
       <div style="flex:1">
-        <div style="font-weight:700;font-size:13.5px">قسط ${it.no} <span class="num" style="color:var(--muted);font-weight:600">· ${plain(it.amount)}</span></div>
+        <div style="font-weight:700;font-size:13.5px">قسط ${nn(it.no)} <span class="num" style="color:var(--muted);font-weight:600">· ${plain(it.amount)}</span></div>
         <div style="font-size:11.5px;color:${it.paid?'var(--ok)':(late?'var(--bad)':'var(--muted)')};margin-top:2px">${it.paid?('مدفوع · '+dayLabel(it.paidDay)):(dueWord(it.due)+' · '+dayLabel(it.due))}</div>
       </div>
       ${it.paid
@@ -1089,7 +1091,7 @@ function openPlan(id){
     </div>`}).join('');
   openSheet(`<div class="grab"></div>
     <div class="sh-h"><b>${esc(p.name)}</b><button class="xbtn" data-act="close">✕</button></div>
-    <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${planPaid(p)} من ${(p.items||[]).length} مدفوعة · المتبقي <b class="num">${plain(r2(sum((p.items||[]).filter(i=>!i.paid).map(i=>+i.amount||0))))}</b> ${esc(D.set.cur)}</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${nn(planPaid(p))} من ${nn((p.items||[]).length)} مدفوعة · المتبقي <b class="num">${plain(r2(sum((p.items||[]).filter(i=>!i.paid).map(i=>+i.amount||0))))}</b> ${esc(D.set.cur)}</div>
     <div style="max-height:46vh;overflow:auto">${rows}</div>
     <button class="btn ghost" style="margin-top:12px" data-act="planDel" data-id="${p.id}">امسح الخطة</button>`);
 }
@@ -1121,7 +1123,7 @@ function notesHTML(){
   const list=(D.notes||[]).slice().sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.done?0:1)-(a.done?0:1)||String(b.updated||'').localeCompare(String(a.updated||'')));
   const due=(D.notes||[]).filter(n=>n.remind&&!n.done&&n.remind<=todayISO()).length;
   return `
-  ${due?`<div class="card" style="border-color:var(--bad)"><b>${due}</b> ملاحظة معادها النهارده أو فات.</div>`:''}
+  ${due?`<div class="card" style="border-color:var(--bad)">${due===1?'ملاحظة واحدة معادها النهارده أو فات':'<b class="num">'+due+'</b> ملاحظات معادها النهارده أو فاتت'}.</div>`:''}
   ${list.length?list.map(noteCardHTML).join(''):`
     <div class="card empty" style="text-align:center;padding:26px 16px">
       <div style="font-size:30px;margin-bottom:8px">📝</div>
@@ -1188,7 +1190,7 @@ function carryHTML(){
 function carryCardHTML(c){
   const cf=+c.carry||0;
   return `<div class="card">
-    <div class="card-h"><div class="card-t">${c.a} ← ${c.b}</div>
+    <div class="card-h"><div class="card-t">${nn(c.a)} ← ${nn(c.b)}</div>
       <span class="chip sm">${c.locked?'مقفولة 🔒':'مفتوحة'}</span></div>
     <div class="kv"><span>الافتتاحي</span><b class="num">${plain(c.opening)}</b></div>
     <div class="kv"><span>وارد</span><b class="num" style="color:var(--ok)">+${plain(c.inc)}</b></div>
@@ -1230,7 +1232,7 @@ function openClose(){
       <div class="kv"><span>الرصيد الختامي</span><b class="num">${plain(d.closing)}</b></div>
       <div class="kv"><span>ميزانية الفترة</span><b class="num">${plain(d.budget)}</b></div>
       <div class="kv"><span>${d.carry>=0?'فايض يُرحَّل':'عجز يُخصم'}</span><b class="num">${plain(Math.abs(d.carry))}</b></div>
-      <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${d.cnt} حركة في الفترة</div>`};
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${nn(d.cnt)} حركة في الفترة</div>`};
     $('#cA').onchange=prev;$('#cB').onchange=prev;prev();
     $('#cGo').onclick=()=>{
       const A=$('#cA').value,B=$('#cB').value;
@@ -1261,9 +1263,9 @@ function moreHTML(){
   const late=instFlat().filter(x=>!x.it.paid&&x.it.due<todayISO()).length;
   const dueN=(D.notes||[]).filter(n=>n.remind&&!n.done&&n.remind<=todayISO()).length;
   const tiles=[
-    ['plans','🧾','الأقساط',planPaidSummary(),late?'<span class="chip sm" style="border-color:var(--bad);color:var(--bad)">'+late+' متأخر</span>':''],
-    ['notes','📝','الملاحظات',((D.notes||[]).length?((D.notes||[]).length+' ملاحظة'):'مفيش ملاحظات'),dueN?'<span class="chip sm" style="border-color:var(--bad);color:var(--bad)">'+dueN+' مستحق</span>':''],
-    ['carry','⇄','الترحيل',((D.closings||[]).length?((D.closings||[]).length+' فترة مقفولة'):'اقفل الشهر'),''],
+    ['plans','🧾','الأقساط',planPaidSummary(),late?'<span class="chip sm" style="border-color:var(--bad);color:var(--bad)">'+nn(late)+' متأخر</span>':''],
+    ['notes','📝','الملاحظات',((D.notes||[]).length?((D.notes||[]).length===1?'ملاحظة واحدة':nn((D.notes||[]).length)+' ملاحظات'):'مفيش ملاحظات'),dueN?'<span class="chip sm" style="border-color:var(--bad);color:var(--bad)">'+nn(dueN)+' مستحق</span>':''],
+    ['carry','⇄','الترحيل',((D.closings||[]).length?((D.closings||[]).length===1?'فترة واحدة مقفولة':nn((D.closings||[]).length)+' فترات مقفولة'):'اقفل الشهر'),''],
     ['month','📊','تقرير الشهر','الأرقام والفئات',''],
     ['set','⚙️','الإعدادات','الميزانية والبيانات','']
   ];
@@ -1277,7 +1279,7 @@ function moreHTML(){
 }
 function planPaidSummary(){
   const all=instFlat();const paid=all.filter(x=>x.it.paid).length;
-  return all.length?(paid+' من '+all.length+' قسط مدفوع'):'مفيش أقساط';
+  return all.length?(nn(paid)+' من '+nn(all.length)+' قسط مدفوع'):'مفيش أقساط';
 }
 
 Object.assign(ACT,{
@@ -1308,7 +1310,7 @@ function dueCardsHTML(st){
     h+=`<div class="card" data-act="tab" data-v="plans" style="cursor:pointer;margin-top:10px">
       <div class="card-h"><div class="card-t">🧾 أقساط ${shortMonth(st.mk)}</div>
         <div class="card-x num" style="font-weight:800;color:${lateS?'var(--bad)':'var(--ink)'}">${plain(monS)}</div></div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.7">${late.length?('<b style="color:var(--bad)">'+late.length+' قسط متأخر</b> · '):''}${mon.length} قسط مستحق الشهر ده${st.instRes?' · محجوز من المتاح <b class="num">'+plain(st.instRes)+'</b>':''}</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7">${late.length?('<b style="color:var(--bad)">'+nn(late.length)+' قسط متأخر</b> · '):''}${nn(mon.length)} قسط مستحق الشهر ده${st.instRes?' · محجوز من المتاح <b class="num">'+plain(st.instRes)+'</b>':''}</div>
     </div>`;
   }
   if(nd.length){
