@@ -1,5 +1,5 @@
 /* جيب — service worker: يخلي التطبيق يفتح بدون إنترنت */
-const CACHE = 'jaib-v1';
+const CACHE = 'jaib-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

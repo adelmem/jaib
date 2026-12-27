@@ -221,9 +221,9 @@ h3.sec{font-size:12px;font-weight:800;color:var(--muted);margin:18px 2px 8px;let
       <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       <span>الشهر</span>
     </button>
-    <button class="navi" data-act="tab" data-v="set">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 5.6V5a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4.8z"/></svg>
-      <span>الإعدادات</span>
+    <button class="navi" data-act="tab" data-v="more">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+      <span>المزيد</span>
     </button>
   </nav>
 </div>
@@ -236,7 +236,7 @@ h3.sec{font-size:12px;font-weight:800;color:var(--muted);margin:18px 2px 8px;let
 const LS='jaib.mobile.v1';
 const DEF_OUT=[['food','طعام وشراب','🍽','#F97316'],['transport','مواصلات','🚌','#0EA5E9'],['bills','فواتير','💡','#EAB308'],['shopping','تسوق','🛍','#A855F7'],['health','صحة','💊','#22C55E'],['fun','ترفيه','🎬','#EC4899'],['edu','تعليم','📚','#3B82F6'],['installments','أقساط','🧾','#8B5CF6'],['other','أخرى','📦','#94A3B8']];
 const DEF_IN=[['in_salary','راتب','💼','#22C55E'],['in_freelance','عمل حر','💻','#14B8A6'],['in_gift','هدية','🎁','#EC4899'],['in_invest','استثمار','📈','#6366F1'],['in_other','وارد آخر','💰','#94A3B8']];
-const DEF_SET={name:'',cur:'ج.م',opening:0,budget:0,bmode:'manual',goal:20,warn:75,dmode:'smart',reserve:0,theme:'auto'};
+const DEF_SET={name:'',cur:'ج.م',opening:0,budget:0,bmode:'manual',goal:20,warn:75,dmode:'smart',reserve:0,instReserve:1,theme:'auto'};
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const SWATCH=['#F97316','#EF4444','#EC4899','#A855F7','#6366F1','#3B82F6','#0EA5E9','#14B8A6','#22C55E','#84CC16','#EAB308','#F59E0B','#78716C','#94A3B8'];
@@ -259,6 +259,11 @@ function parseISO(s){const p=String(s).split('-').map(Number);return new Date(p[
 function mkOf(d){return iso(d).slice(0,7)}
 function daysIn(mk){const [y,m]=mk.split('-').map(Number);return new Date(y,m,0).getDate()}
 function addMonth(mk,k){const [y,m]=mk.split('-').map(Number);const d=new Date(y,m-1+k,1);return mkOf(d)}
+function monthEndISO(mk){const [y,m]=mk.split('-').map(Number);return iso(new Date(y,m,0))}
+function monthStartISO(mk){return mk+'-01'}
+function isLockedDay(ds){return (D.closings||[]).some(c=>c.locked&&c.a<=ds&&ds<=c.b)}
+function carryInto(dISO){const d=parseISO(dISO);const prev=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);
+  return r2(sum((D.closings||[]).filter(c=>c.b===iso(prev)).map(c=>+c.carry||0)))}
 function monthName(mk){const [y,m]=mk.split('-').map(Number);return MONTHS[m-1]+' '+y}
 function shortMonth(mk){const m=+mk.split('-')[1];return MONTHS[m-1]}
 function txWord(n){return n===1?'حركة واحدة':(n===2?'حركتين':(n>=3&&n<=10?n+' حركات':n+' حركة'))}
@@ -275,10 +280,11 @@ function loadData(){
   try{const raw=JSON.parse(localStorage.getItem(LS));
     if(raw&&raw.v===1){
       const cats=raw.cats&&raw.cats.out&&raw.cats.out.length?raw.cats:defCats();
-      return {v:1,txs:Array.isArray(raw.txs)?raw.txs:[],cats,set:Object.assign({},DEF_SET,raw.set||{}),lastSync:raw.lastSync||'',seq:raw.seq||1};
+      return {v:1,txs:Array.isArray(raw.txs)?raw.txs:[],cats,set:Object.assign({},DEF_SET,raw.set||{}),lastSync:raw.lastSync||'',seq:raw.seq||1,
+        plans:Array.isArray(raw.plans)?raw.plans:[],notes:Array.isArray(raw.notes)?raw.notes:[],closings:Array.isArray(raw.closings)?raw.closings:[]};
     }
   }catch(e){}
-  return {v:1,txs:[],cats:defCats(),set:Object.assign({},DEF_SET),lastSync:'',seq:1};
+  return {v:1,txs:[],cats:defCats(),set:Object.assign({},DEF_SET),lastSync:'',seq:1,plans:[],notes:[],closings:[]};
 }
 let saveTimer=null;
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){toast('الجهاز مش قادر يحفظ البيانات')}},60)}
@@ -292,15 +298,18 @@ function monthIn(mk){return r2(sum(inMonth(mk,'in').map(t=>t.amount)))}
 function monthOut(mk){return r2(sum(inMonth(mk,'out').map(t=>t.amount)))}
 function outOn(ds){return r2(sum(D.txs.filter(t=>t.kind==='out'&&t.day===ds).map(t=>t.amount)))}
 function balance(){return r2((+D.set.opening||0)+sum(D.txs.map(t=>t.kind==='in'?t.amount:-t.amount)))}
-function budgetFor(mk){let b=+D.set.budget||0;if(D.set.bmode==='income'){const inc=monthIn(mk);if(inc>0)b=inc*(1-(+D.set.goal||0)/100)}return b>0?b:0}
+function budgetFor(mk){let b=+D.set.budget||0;if(D.set.bmode==='income'){const inc=monthIn(mk);if(inc>0)b=inc*(1-(+D.set.goal||0)/100)}
+  if(b>0)b=r2(b+carryInto(monthStartISO(mk)));
+  return b>0?b:0}
 function todayState(){
   const t=new Date(),ds=iso(t),mk=mkOf(t);
   const budget=budgetFor(mk),spent=monthOut(mk),spentToday=outOn(ds);
   const dim=daysIn(mk),daysLeft=dim-t.getDate()+1;
-  const reserve=(+D.set.reserve||0);
+  const instRes=(D.set.instReserve===1||D.set.instReserve==='1'||D.set.instReserve===true)?instUnpaid(monthEndISO(mk)):0;
+  const reserve=r2(instRes+(+D.set.reserve||0));
   let safe=0;
   if(budget>0) safe=D.set.dmode==='fixed'?budget/dim:Math.max(budget-(spent-spentToday)-reserve,0)/daysLeft;
-  return {budget,spent,spentToday,daysLeft,dim,safe,free:Math.max(safe-spentToday,0),mk,ds,reserve};
+  return {budget,spent,spentToday,daysLeft,dim,safe,free:Math.max(safe-spentToday,0),mk,ds,reserve,instRes};
 }
 function byCat(mk,kind){const m={};inMonth(mk,kind).forEach(t=>{m[t.cat]=(m[t.cat]||0)+t.amount});
   return Object.entries(m).map(([k,v])=>({cat:k,val:r2(v),...catOf(k,kind)})).sort((a,b)=>b.val-a.val)}
@@ -336,7 +345,11 @@ function renderTop(){
   const head={home:['<div class="hi">'+hi+nm+'</div><div class="dt">'+DAYS[t.getDay()]+'، '+t.getDate()+' '+MONTHS[t.getMonth()]+' '+t.getFullYear()+'</div>'],
     log:['<div class="nm">السجل</div><div class="dt">كل حركاتك، مرتّبة</div>'],
     month:['<div class="nm">الشهر</div><div class="dt">وين راحت فلوسك</div>'],
-    set:['<div class="nm">الإعدادات</div><div class="dt">الميزانية والبيانات</div>']}[ui.tab];
+    set:['<div class="nm">الإعدادات</div><div class="dt">الميزانية والبيانات</div>'],
+    more:['<div class="nm">المزيد</div><div class="dt">الأقساط والملاحظات والترحيل</div>'],
+    plans:['<div class="nm">الأقساط</div><div class="dt">خطط التقسيط والاستحقاق</div>'],
+    notes:['<div class="nm">الملاحظات</div><div class="dt">حاجات عايز تفتكرها</div>'],
+    carry:['<div class="nm">الترحيل</div><div class="dt">اقفل الشهر ورحّل الفايض</div>']}[ui.tab];
   $('#top').innerHTML='<div>'+head.join('')+'</div><div class="brandmark"><span>جيب</span></div>';
 }
 
@@ -344,7 +357,7 @@ function render(){
   const y=window.scrollY;
   applyTheme();renderTop();
   $$('.navi').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.tab));
-  const s={home:homeHTML,log:logHTML,month:monthHTML,set:setHTML}[ui.tab];
+  const s={home:homeHTML,log:logHTML,month:monthHTML,set:setHTML,more:moreHTML,plans:plansHTML,notes:notesHTML,carry:carryHTML}[ui.tab];
   $('#screen').innerHTML=s();
   if(ui.focusQ){const i=$('#q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}ui.focusQ=false}
   const hero=$('#heroNum');if(hero&&hero.dataset.to)countUp(hero,+hero.dataset.to);
@@ -359,7 +372,7 @@ function homeHTML(){
   const hasBudget=st.budget>0;
   let heroNum,heroSub,heroNote,pill;
   if(hasBudget){
-    heroNum='<b class="num" id="heroNum" data-to="'+Math.round(st.free)+'">0</b><small>'+esc(D.set.cur)+'</small>';
+    heroNum='<b class="num" id="heroNum" data-to="'+Math.floor(st.free)+'">0</b><small>'+esc(D.set.cur)+'</small>';
     pill='باقي '+dayWord(st.daysLeft);
     heroSub='<span>صرفت النهارده <b class="num">'+plain(st.spentToday)+'</b></span><span>حد اليوم <b class="num">'+plain(Math.floor(st.safe))+'</b></span>';
     if(st.spent>st.budget) heroNote='⚠️ خلّصت ميزانية الشهر بـ <b class="num">'+plain(Math.round(st.spent-st.budget))+'</b> زيادة. خفّف الطلعات لحد أول الشهر.';
@@ -384,6 +397,7 @@ function homeHTML(){
     <div class="hero-note">${heroNote}</div>
     ${hasBudget?'':'<div class="hero-cta"><button data-act="tab" data-v="set">حدّد الميزانية</button><button data-act="add">سجّل حركة</button></div>'}
   </section>
+  ${dueCardsHTML(st)}
 
   <div class="stats">
     <div class="stat"><div class="k">الرصيد الحالي</div><div class="v num" style="color:${bal<0?'var(--bad)':'var(--ok)'}">${plain(bal)}</div></div>
@@ -580,9 +594,14 @@ function setHTML(){
       <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.6">بتتحسب من وارد الشهر: الوارد × (١ − هدف الادخار).</div>`}
     <div class="row2" style="margin-top:10px">
       <div><div class="lab" style="margin-top:0">تنبيه عند % من الميزانية</div><input class="inp num" type="number" inputmode="numeric" value="${s.warn}" data-set="warn"></div>
-      <div><div class="lab" style="margin-top:0">أقساط محجوزة الشهر ده</div><input class="inp num" type="number" inputmode="decimal" value="${s.reserve}" data-set="reserve"></div>
+      <div><div class="lab" style="margin-top:0">مبلغ محجوز إضافي</div><input class="inp num" type="number" inputmode="decimal" value="${s.reserve}" data-set="reserve"></div>
     </div>
-    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.6">الأقساط المحجوزة بتتخصم من المتاح للصرف، زي برنامج الكمبيوتر بالظبط. حدّثها لو الأقساط اتغيرت.</div>
+    <div class="lab">احجز الأقساط المستحقة من المتاح للصرف</div>
+    <div class="seg">
+      <button class="${(s.instReserve===1||s.instReserve==='1'||s.instReserve===true)?'on':''}" data-act="instRes" data-v="1">نعم</button>
+      <button class="${(s.instReserve===1||s.instReserve==='1'||s.instReserve===true)?'':'on'}" data-act="instRes" data-v="0">لا</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.6">لما تكون «نعم»، كل قسط لسه ما اتدفعش وموعده قبل آخر الشهر بيتحجز من الميزانية قبل ما تحسب حد اليوم — نفس حساب برنامج الكمبيوتر. المحجوز دلوقتي: <b class="num">${plain(instUnpaid(monthEndISO(mkOf(new Date()))))}</b> ${esc(s.cur)}.</div>
     <div class="lab">طريقة الحد اليومي</div>
     <div class="seg">
       <button class="${s.dmode==='smart'?'on':''}" data-act="dmode" data-v="smart">ذكي (يتوزّع)</button>
@@ -845,8 +864,11 @@ function exportSheet(){
     })});
 }
 function importSheet(text){
-  const {rows,bad}=readTxCSV(text);
+  let {rows,bad}=readTxCSV(text);
   if(!rows.length){toast('الملف مفيهوش حركات مقروءة');return}
+  const locked=rows.filter(r=>isLockedDay(r.day)).length;
+  if(locked){rows=rows.filter(r=>!isLockedDay(r.day));}
+  if(!rows.length){toast('كل حركات الملف في فترات مقفولة');return}
   const have=new Set(D.txs.map(t=>fingerprint(t,catOf(t.cat,t.kind).name)));
   const fresh=rows.filter(r=>!have.has(fingerprint(r,catByName(r.catName,r.kind)?catByName(r.catName,r.kind).name:r.catName)));
   const dup=rows.length-fresh.length;
@@ -856,6 +878,7 @@ function importSheet(text){
     <div class="kv"><span>جديدة</span><b class="num" style="color:var(--ok)">${fresh.length}</b></div>
     <div class="kv"><span>موجودة عندك بالفعل</span><b class="num">${dup}</b></div>
     ${bad?'<div class="kv"><span>سطور مش مقروءة</span><b class="num">'+bad+'</b></div>':''}
+    ${locked?'<div class="kv"><span>في فترة مقفولة (اتخطّت)</span><b class="num">'+locked+'</b></div>':''}
     <div class="sync" style="margin:12px 0">الدمج بيضيف الجديد بس ومش بيكرر اللي موجود. الاستبدال بيمسح كل حركاتك ويحط اللي في الملف.</div>
     <button class="btn" data-imp="merge" ${fresh.length?'':'disabled'}>ادمج الجديد (${fresh.length})</button>
     <button class="btn ghost" style="margin-top:8px" data-imp="replace">استبدل كل الحركات</button>
@@ -890,7 +913,8 @@ function pickFile(mode){
   inp.click();
 }
 function backupJSON(){
-  const data={v:1,app:'jaib-mobile',at:new Date().toISOString(),txs:D.txs,cats:D.cats,set:D.set,lastSync:D.lastSync,seq:D.seq};
+  const data={v:2,app:'jaib-mobile',at:new Date().toISOString(),txs:D.txs,cats:D.cats,set:D.set,lastSync:D.lastSync,seq:D.seq,
+    plans:D.plans||[],notes:D.notes||[],closings:D.closings||[]};
   download('jaib-backup-'+todayISO()+'.json',JSON.stringify(data,null,1),'application/json');
   toast('اتعملت النسخة الاحتياطية ✓');
 }
@@ -901,6 +925,7 @@ function restoreJSON(text){
     D.txs=d.txs.map(t=>({id:+t.id||nextId(),day:t.day,amount:+t.amount||0,cat:t.cat||'other',note:t.note||'',kind:t.kind==='in'?'in':'out'}));
     if(d.cats&&d.cats.out&&d.cats.out.length)D.cats=d.cats;
     if(d.set)D.set=Object.assign({},DEF_SET,d.set);
+    D.plans=Array.isArray(d.plans)?d.plans:[];D.notes=Array.isArray(d.notes)?d.notes:[];D.closings=Array.isArray(d.closings)?d.closings:[];
     D.lastSync=d.lastSync||'';save();render();toast('اترجعت النسخة ✓');
   });
 }
@@ -961,6 +986,343 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&todayISO(
 applyTheme();render();
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
 if(!D.welcomed&&!D.set.budget&&!D.txs.length){setTimeout(welcomeSheet,500)}
+
+/* ═══ جيب — الأقساط والملاحظات والترحيل ═══ */
+
+/* ── أدوات ── */
+function planById(id){return (D.plans||[]).find(p=>p.id===id)}
+function instFlat(){const a=[];(D.plans||[]).forEach(p=>(p.items||[]).forEach(it=>a.push({p,it})));return a}
+function planPaid(p){return (p.items||[]).filter(i=>i.paid).length}
+function planNext(p){return (p.items||[]).find(i=>!i.paid)||null}
+function dueWord(due){const t=todayISO();
+  if(due<t)return 'متأخر';
+  if(due===t)return 'النهارده';
+  const d=Math.round((parseISO(due)-parseISO(t))/864e5);
+  if(d===1)return 'بكرة'; if(d<=7)return 'بعد '+dayWord(d);
+  return due.slice(8)+' '+shortMonth(due)}
+function addMonthsISO(ds,k){const d=parseISO(ds);const day=d.getDate();const nd=new Date(d.getFullYear(),d.getMonth()+k,1);
+  const last=new Date(nd.getFullYear(),nd.getMonth()+1,0).getDate();nd.setDate(Math.min(day,last));return iso(nd)}
+
+/* ── شاشة الأقساط ── */
+function plansHTML(){
+  const t=todayISO(),mk=mkOf(new Date());
+  const late=instFlat().filter(x=>!x.it.paid&&x.it.due<t);
+  const mon=instFlat().filter(x=>!x.it.paid&&x.it.due.slice(0,7)===mk);
+  const rem=instFlat().filter(x=>!x.it.paid);
+  const lateS=r2(sum(late.map(x=>x.it.amount))),monS=r2(sum(mon.map(x=>x.it.amount))),remS=r2(sum(rem.map(x=>x.it.amount)));
+  const plans=(D.plans||[]).slice().reverse();
+  return `
+  <div class="stats row3" style="margin-top:2px">
+    <div class="stat"><div class="k">متأخر</div><div class="v num" style="color:${lateS?'var(--bad)':'var(--muted)'}">${plain(lateS)}</div></div>
+    <div class="stat"><div class="k">الشهر ده</div><div class="v num">${plain(monS)}</div></div>
+    <div class="stat"><div class="k">المتبقي كله</div><div class="v num">${plain(remS)}</div></div>
+  </div>
+  ${plans.length?plans.map(planCardHTML).join(''):`
+    <div class="card empty" style="text-align:center;padding:26px 16px">
+      <div style="font-size:30px;margin-bottom:8px">🧾</div>
+      <div style="font-weight:700;margin-bottom:6px">مفيش أقساط مسجّلة</div>
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.7">سجّل خطة واحدة (مثلاً تليفون بـ٦ أقساط)، وجيب هيحصّل قسط كل شهر ويحجزه من المتاح للصرف قبل ما تصرفه.</div>
+    </div>`}
+  <button class="btn" data-act="planNew" style="margin-top:14px">＋ خطة أقساط جديدة</button>
+  <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.75">الأقساط اللي لسه ما اتدفعتش وموعدها قبل آخر الشهر بتتحجز من ميزانية الشهر، زي برنامج الكمبيوتر بالظبط. أول ما تدفع قسط، بيتسجل صادر في السجل تلقائيًا.</div>`;
+}
+function planCardHTML(p){
+  const n=(p.items||[]).length,paid=planPaid(p),nx=planNext(p);
+  const frac=n?paid/n:0;
+  const total=r2(sum((p.items||[]).map(i=>+i.amount||0)));
+  return `
+  <div class="card" data-act="planOpen" data-id="${p.id}" style="cursor:pointer">
+    <div class="card-h"><div class="card-t">${esc(p.name||'أقساط')}</div>
+      <div class="card-x num" style="font-weight:800">${plain(total)}</div></div>
+    <div class="bar" style="margin:6px 0 8px"><i style="width:${frac*100}%;background:linear-gradient(90deg,var(--brand),var(--brand-2))"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+      <span>${paid} من ${n} مدفوعة</span>
+      <span>${nx?('الجاي '+dueWord(nx.due)+' · '+plain(nx.amount)):'خلصت ✓'}</span>
+    </div>
+  </div>`;
+}
+function openPlanNew(){
+  const d=new Date();
+  openSheet(`<div class="grab"></div>
+    <div class="sh-h"><b>خطة أقساط جديدة</b><button class="xbtn" data-act="close">✕</button></div>
+    <div class="lab">اسم الحاجة</div>
+    <input class="inp" id="pName" placeholder="مثلاً تليفون">
+    <div class="row2" style="margin-top:10px">
+      <div><div class="lab" style="margin-top:0">المبلغ كله</div><input class="inp num" id="pTotal" type="number" inputmode="decimal" placeholder="12000"></div>
+      <div><div class="lab" style="margin-top:0">عدد الأقساط</div><input class="inp num" id="pN" type="number" inputmode="numeric" value="6"></div>
+    </div>
+    <div class="row2" style="margin-top:10px">
+      <div><div class="lab" style="margin-top:0">أول قسط</div><input class="inp num" id="pFirst" type="date" value="${iso(new Date(d.getFullYear(),d.getMonth()+1,1))}"></div>
+      <div><div class="lab" style="margin-top:0">كل كام شهر</div><input class="inp num" id="pFreq" type="number" inputmode="numeric" value="1"></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.6">الأقساط بتتقسم بالتساوي، وآخر قسط بيتظبط بالكسر.</div>
+    <button class="btn" style="margin-top:14px" id="pGo">أضف الخطة</button>`,
+  ()=>{$('#pGo').onclick=()=>{
+    const name=$('#pName').value.trim()||'أقساط';
+    const total=parseNum($('#pTotal').value),n=Math.max(1,Math.round(parseNum($('#pN').value)||1));
+    const first=$('#pFirst').value||todayISO(),freq=Math.max(1,Math.round(parseNum($('#pFreq').value)||1));
+    if(!(total>0)){toast('اكتب المبلغ');return}
+    const each=Math.round(total/n*100)/100;
+    const items=[];let acc=0;
+    for(let k=0;k<n;k++){
+      const due=addMonthsISO(first,k*freq);
+      const amt=(k===n-1)?r2(total-acc):each; acc=r2(acc+amt);
+      items.push({no:k+1,due,amount:amt,paid:false,paidDay:'',tx:0});
+    }
+    D.plans=D.plans||[];
+    D.plans.push({id:nextId(),name,total,n,freq,first,created:todayISO(),items});
+    save();closeSheet();ui.tab='plans';render();toast('اتضافت الخطة ✓');
+  }});
+}
+function openPlan(id){
+  const p=planById(id);if(!p)return;
+  const rows=(p.items||[]).map(it=>{
+    const late=!it.paid&&it.due<todayISO();
+    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:13.5px">قسط ${it.no} <span class="num" style="color:var(--muted);font-weight:600">· ${plain(it.amount)}</span></div>
+        <div style="font-size:11.5px;color:${it.paid?'var(--ok)':(late?'var(--bad)':'var(--muted)')};margin-top:2px">${it.paid?('مدفوع '+it.paidDay):(dueWord(it.due)+' · '+it.due)}</div>
+      </div>
+      ${it.paid
+        ? `<button class="chip" data-act="instUndo" data-id="${p.id}" data-no="${it.no}">تراجع</button>`
+        : `<button class="btn" style="height:34px;padding:0 14px;font-size:12.5px" data-act="instPay" data-id="${p.id}" data-no="${it.no}">ادفع</button>`}
+    </div>`}).join('');
+  openSheet(`<div class="grab"></div>
+    <div class="sh-h"><b>${esc(p.name)}</b><button class="xbtn" data-act="close">✕</button></div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${planPaid(p)} من ${(p.items||[]).length} مدفوعة · المتبقي <b class="num">${plain(r2(sum((p.items||[]).filter(i=>!i.paid).map(i=>+i.amount||0))))}</b> ${esc(D.set.cur)}</div>
+    <div style="max-height:46vh;overflow:auto">${rows}</div>
+    <button class="btn ghost" style="margin-top:12px" data-act="planDel" data-id="${p.id}">امسح الخطة</button>`);
+}
+function payInst(pid,no){
+  const p=planById(pid);if(!p)return;
+  const it=(p.items||[]).find(i=>i.no===no);if(!it||it.paid)return;
+  const ds=todayISO();
+  if(isLockedDay(ds)){toast('النهارده داخل فترة مقفولة — افتح القفل من الترحيل الأول');return}
+  const tx={id:nextId(),day:ds,amount:r2(+it.amount||0),cat:'installments',note:'قسط '+p.name+' ('+it.no+'/'+(p.items||[]).length+')',kind:'out'};
+  D.txs.push(tx);
+  it.paid=true;it.paidDay=ds;it.tx=tx.id;
+  save();openPlan(pid);render();toast('اتسجّل القسط في السجل ✓');
+}
+function undoInst(pid,no){
+  const p=planById(pid);if(!p)return;
+  const it=(p.items||[]).find(i=>i.no===no);if(!it||!it.paid)return;
+  D.txs=D.txs.filter(t=>t.id!==it.tx);
+  it.paid=false;it.paidDay='';it.tx=0;
+  save();openPlan(pid);render();toast('اتلغى القسط');
+}
+function delPlan(id){
+  ask('امسح الخطة؟','الأقساط المدفوعة هتفضل في السجل كحركات، الباقي هيتشال.','امسح',()=>{
+    D.plans=(D.plans||[]).filter(p=>p.id!==id);save();closeSheet();render();toast('اتمسحت الخطة');
+  });
+}
+
+/* ═══ الملاحظات ═══ */
+function notesHTML(){
+  const list=(D.notes||[]).slice().sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.done?0:1)-(a.done?0:1)||String(b.updated||'').localeCompare(String(a.updated||'')));
+  const due=(D.notes||[]).filter(n=>n.remind&&!n.done&&n.remind<=todayISO()).length;
+  return `
+  ${due?`<div class="card" style="border-color:var(--bad)"><b>${due}</b> ملاحظة معادها النهارده أو فات.</div>`:''}
+  ${list.length?list.map(noteCardHTML).join(''):`
+    <div class="card empty" style="text-align:center;padding:26px 16px">
+      <div style="font-size:30px;margin-bottom:8px">📝</div>
+      <div style="font-weight:700;margin-bottom:6px">مفيش ملاحظات</div>
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.7">اكتب أي حاجة عايز تفتكرها: «قسط النور يوم ٥»، «فلوس أحمد ٣٠٠».</div>
+    </div>`}
+  <button class="btn" data-act="noteNew" style="margin-top:14px">＋ ملاحظة جديدة</button>`;
+}
+function noteCardHTML(n){
+  const col=n.color||'#EAB308';
+  return `<div class="card" data-act="noteOpen" data-id="${n.id}" style="cursor:pointer;border-right:4px solid ${col};opacity:${n.done?.62:1}">
+    <div class="card-h"><div class="card-t">${n.pinned?'📌 ':''}${esc(n.title||'بدون عنوان')}</div>
+      ${n.done?'<span class="chip sm">تم ✓</span>':''}</div>
+    ${n.body?`<div style="font-size:12.5px;color:var(--muted);line-height:1.7;white-space:pre-wrap;max-height:70px;overflow:hidden">${esc(n.body)}</div>`:''}
+    ${n.remind?`<div style="font-size:11.5px;color:${(!n.done&&n.remind<=todayISO())?'var(--bad)':'var(--muted)'};margin-top:6px">⏰ ${n.remind}</div>`:''}
+  </div>`;
+}
+function openNote(id){
+  const n=id?(D.notes||[]).find(x=>x.id===id):null;
+  const colors=SWATCH.slice(0,8);
+  openSheet(`<div class="grab"></div>
+    <div class="sh-h"><b>${n?'ملاحظة':'ملاحظة جديدة'}</b><button class="xbtn" data-act="close">✕</button></div>
+    <div class="lab">العنوان</div>
+    <input class="inp" id="nTitle" value="${n?esc(n.title||''):''}" placeholder="عنوان قصير">
+    <div class="lab">النص</div>
+    <textarea class="inp" id="nBody" rows="4" style="height:auto;padding:10px;resize:vertical" placeholder="اكتب اللي عايزه">${n?esc(n.body||''):''}</textarea>
+    <div class="lab">اللون</div>
+    <div class="chips" id="nColors">${colors.map(c=>`<button class="chip ${((n&&n.color)||colors[0])===c?'on':''}" data-v="${c}" style="border-color:${c};color:${c}">●</button>`).join('')}</div>
+    <div class="row2" style="margin-top:10px">
+      <div><div class="lab" style="margin-top:0">تذكير بيوم</div><input class="inp num" id="nRemind" type="date" value="${n?(n.remind||''):''}"></div>
+      <div><div class="lab" style="margin-top:0">حالتها</div>
+        <div class="seg"><button id="nDone" class="${n&&n.done?'on':''}">${n&&n.done?'خلصت ✓':'لسه'}</button></div></div>
+    </div>
+    <button class="btn" style="margin-top:14px" id="nGo">حفظ</button>
+    ${n?'<button class="btn ghost" style="margin-top:8px" data-act="noteDel" data-id="'+n.id+'">امسح الملاحظة</button>':''}`,
+  ()=>{S={color:(n&&n.color)||colors[0],done:!!(n&&n.done),pinned:!!(n&&n.pinned)};
+    $$('#nColors .chip').forEach(b=>b.onclick=()=>{S.color=b.dataset.v;$$('#nColors .chip').forEach(x=>x.classList.toggle('on',x===b))});
+    const dn=$('#nDone');if(dn)dn.onclick=()=>{S.done=!S.done;dn.classList.toggle('on',S.done);dn.textContent=S.done?'خلصت ✓':'لسه'};
+    $('#nGo').onclick=()=>{
+      const title=$('#nTitle').value.trim(),body=$('#nBody').value.trim(),remind=$('#nRemind').value||'';
+      if(!title&&!body){toast('اكتب حاجة');return}
+      D.notes=D.notes||[];
+      if(n){Object.assign(n,{title,body,color:S.color,remind,done:S.done,updated:new Date().toISOString()})}
+      else D.notes.push({id:nextId(),title,body,color:S.color,remind,done:S.done,pinned:false,updated:new Date().toISOString()});
+      save();closeSheet();render();toast('اتحفظت ✓');
+    };
+  });
+}
+function noteDel(id){
+  ask('امسح الملاحظة؟','مش هترجع تاني.','امسح',()=>{D.notes=(D.notes||[]).filter(n=>n.id!==id);save();closeSheet();render();toast('اتمسحت')});
+}
+
+/* ═══ الترحيل ═══ */
+function carryHTML(){
+  const cl=(D.closings||[]).slice().sort((a,b)=>String(b.b).localeCompare(String(a.b)));
+  return `
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:6px">إيه هو الترحيل؟</div>
+    <div style="font-size:12.5px;color:var(--muted);line-height:1.8">بتقفل الشهر (أو فترة) فتُثبَّت أرقامه: الرصيد الافتتاحي والوارد والصادر والرصيد الختامي. ولو حبيت، فايض الميزانية بيتضاف لميزانية الشهر اللي بعده — أو العجز بيتخصم منها.</div>
+  </div>
+  ${cl.length?cl.map(carryCardHTML).join(''):'<div class="card empty" style="text-align:center;padding:22px 14px;color:var(--muted);font-size:12.5px">مفيش فترات مقفولة لسه.</div>'}
+  <button class="btn" data-act="closeNew" style="margin-top:14px">＋ اقفل فترة</button>`;
+}
+function carryCardHTML(c){
+  const cf=+c.carry||0;
+  return `<div class="card">
+    <div class="card-h"><div class="card-t">${c.a} ← ${c.b}</div>
+      <span class="chip sm">${c.locked?'مقفولة 🔒':'مفتوحة'}</span></div>
+    <div class="kv"><span>الافتتاحي</span><b class="num">${plain(c.opening)}</b></div>
+    <div class="kv"><span>وارد</span><b class="num" style="color:var(--ok)">+${plain(c.inc)}</b></div>
+    <div class="kv"><span>صادر</span><b class="num" style="color:var(--bad)">−${plain(c.out)}</b></div>
+    <div class="kv"><span>الختامي</span><b class="num">${plain(c.closing)}</b></div>
+    ${cf?`<div style="font-size:12px;color:var(--muted);margin-top:6px">${cf>0?'فايض':'عجز'} <b class="num">${plain(Math.abs(cf))}</b> ${cf>0?'بيتضاف لميزانية الشهر اللي بعده':'بيتخصم من ميزانية الشهر اللي بعده'}</div>`:''}
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="chip" data-act="closeLock" data-id="${c.id}">${c.locked?'افتح القفل':'اقفل'}</button>
+      <button class="chip" data-act="closeDel" data-id="${c.id}">امسح الترحيل</button>
+    </div>
+  </div>`;
+}
+function openClose(){
+  const t=new Date();
+  const a=iso(new Date(t.getFullYear(),t.getMonth(),1));
+  const b=iso(new Date(t.getFullYear(),t.getMonth()+1,0));
+  openSheet(`<div class="grab"></div>
+    <div class="sh-h"><b>اقفل فترة</b><button class="xbtn" data-act="close">✕</button></div>
+    <div class="row2">
+      <div><div class="lab" style="margin-top:0">من</div><input class="inp num" id="cA" type="date" value="${a}"></div>
+      <div><div class="lab" style="margin-top:0">إلى</div><input class="inp num" id="cB" type="date" value="${b}"></div>
+    </div>
+    <div class="seg" style="margin-top:12px">
+      <button class="on" id="cCarry" data-v="1">رحّل فايض/عجز الميزانية</button>
+    </div>
+    <div class="seg" style="margin-top:8px">
+      <button class="on" id="cLock" data-v="1">اقفل الفترة (منع التعديل)</button>
+    </div>
+    <div class="card" id="cPrev" style="margin-top:12px"></div>
+    <button class="btn" style="margin-top:6px" id="cGo">اقفل</button>`,
+  ()=>{
+    const carryBtn=$('#cCarry'),lockBtn=$('#cLock');
+    carryBtn.onclick=()=>{const on=carryBtn.dataset.v!=='1';carryBtn.dataset.v=on?'1':'0';carryBtn.classList.toggle('on',on);prev()};
+    lockBtn.onclick=()=>{const on=lockBtn.dataset.v!=='1';lockBtn.dataset.v=on?'1':'0';lockBtn.classList.toggle('on',on)};
+    const prev=()=>{const d=closeCalc($('#cA').value,$('#cB').value,carryBtn.dataset.v==='1');
+      $('#cPrev').innerHTML=`<div class="kv"><span>الرصيد الافتتاحي</span><b class="num">${plain(d.opening)}</b></div>
+      <div class="kv"><span>وارد</span><b class="num" style="color:var(--ok)">+${plain(d.inc)}</b></div>
+      <div class="kv"><span>صادر</span><b class="num" style="color:var(--bad)">−${plain(d.out)}</b></div>
+      <div class="kv"><span>الرصيد الختامي</span><b class="num">${plain(d.closing)}</b></div>
+      <div class="kv"><span>ميزانية الفترة</span><b class="num">${plain(d.budget)}</b></div>
+      <div class="kv"><span>${d.carry>=0?'فايض يُرحَّل':'عجز يُخصم'}</span><b class="num">${plain(Math.abs(d.carry))}</b></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${d.cnt} حركة في الفترة</div>`};
+    $('#cA').onchange=prev;$('#cB').onchange=prev;prev();
+    $('#cGo').onclick=()=>{
+      const A=$('#cA').value,B=$('#cB').value;
+      if(!A||!B||A>B){toast('راجع التواريخ');return}
+      if((D.closings||[]).some(c=>c.a<=B&&c.b>=A)){toast('في فترة مقفولة متداخلة مع التواريخ دي');return}
+      const d=closeCalc(A,B,carryBtn.dataset.v==='1');
+      D.closings=D.closings||[];
+      D.closings.push({id:nextId(),a:A,b:B,opening:d.opening,inc:d.inc,out:d.out,closing:d.closing,budget:d.budget,carry:d.carry,locked:lockBtn.dataset.v==='1',note:'',created:todayISO()});
+      save();closeSheet();render();toast('اتقفلت الفترة ✓');
+    };
+  });
+}
+function closeCalc(a,b,carryOn){
+  const before=D.txs.filter(t=>t.day<a);
+  const within=D.txs.filter(t=>t.day>=a&&t.day<=b);
+  const opening=r2((+D.set.opening||0)+sum(before.map(t=>t.kind==='in'?t.amount:-t.amount)));
+  const inc=r2(sum(within.filter(t=>t.kind==='in').map(t=>t.amount)));
+  const out=r2(sum(within.filter(t=>t.kind==='out').map(t=>t.amount)));
+  const closing=r2(opening+inc-out);
+  const budget=budgetFor(a.slice(0,7));
+  const monthEnd=monthEndISO(a.slice(0,7));
+  const carry=(carryOn&&budget>.5&&b===monthEnd)?r2(budget-out):0;
+  return {opening,inc,out,closing,budget,carry,cnt:within.length};
+}
+
+/* ═══ المزيد ═══ */
+function moreHTML(){
+  const late=instFlat().filter(x=>!x.it.paid&&x.it.due<todayISO()).length;
+  const dueN=(D.notes||[]).filter(n=>n.remind&&!n.done&&n.remind<=todayISO()).length;
+  const tiles=[
+    ['plans','🧾','الأقساط',planPaidSummary(),late?'<span class="chip sm" style="border-color:var(--bad);color:var(--bad)">'+late+' متأخر</span>':''],
+    ['notes','📝','الملاحظات',((D.notes||[]).length?((D.notes||[]).length+' ملاحظة'):'مفيش ملاحظات'),dueN?'<span class="chip sm" style="border-color:var(--bad);color:var(--bad)">'+dueN+' مستحق</span>':''],
+    ['carry','⇄','الترحيل',((D.closings||[]).length?((D.closings||[]).length+' فترة مقفولة'):'اقفل الشهر'),''],
+    ['month','📊','تقرير الشهر','الأرقام والفئات',''],
+    ['set','⚙️','الإعدادات','الميزانية والبيانات','']
+  ];
+  return tiles.map(([tab,ic,t,s,badge])=>`
+    <div class="card" data-act="tab" data-v="${tab}" style="cursor:pointer;display:flex;align-items:center;gap:12px">
+      <div style="font-size:22px;width:34px;text-align:center">${ic}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:14px">${t}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px">${s}</div></div>
+      ${badge||'<span style="color:var(--muted)">‹</span>'}
+    </div>`).join('');
+}
+function planPaidSummary(){
+  const all=instFlat();const paid=all.filter(x=>x.it.paid).length;
+  return all.length?(paid+' من '+all.length+' قسط مدفوع'):'مفيش أقساط';
+}
+
+Object.assign(ACT,{
+  planNew:()=>openPlanNew(),
+  planOpen:el=>openPlan(+el.dataset.id),
+  planDel:el=>delPlan(+el.dataset.id),
+  instPay:el=>payInst(+el.dataset.id,+el.dataset.no),
+  instUndo:el=>undoInst(+el.dataset.id,+el.dataset.no),
+  noteNew:()=>openNote(null),
+  noteOpen:el=>openNote(+el.dataset.id),
+  noteDel:el=>noteDel(+el.dataset.id),
+  closeNew:()=>openClose(),
+  closeDel:el=>ask('امسح الترحيل؟','الفترة هتترجع مفتوحة والتعديل هيبقى مسموح.','امسح',()=>{D.closings=(D.closings||[]).filter(c=>c.id!==+el.dataset.id);save();render();toast('اتمسح')}),
+  closeLock:el=>{const c=(D.closings||[]).find(x=>x.id===+el.dataset.id);if(!c)return;c.locked=!c.locked;save();render();toast(c.locked?'اتقفلت':'اتفتحت')}
+});
+
+/* ── الأرقام المستخدمة في الحساب واللوحة ── */
+function instUnpaid(uptoISO){return r2(sum(instFlat().filter(x=>!x.it.paid&&x.it.due<=uptoISO).map(x=>+x.it.amount||0)))}
+function instLateList(){const t=todayISO();return instFlat().filter(x=>!x.it.paid&&x.it.due<t)}
+function instMonthList(mk){return instFlat().filter(x=>!x.it.paid&&x.it.due.slice(0,7)===mk)}
+function notesDue(){return (D.notes||[]).filter(n=>n.remind&&!n.done&&n.remind<=todayISO())}
+
+function dueCardsHTML(st){
+  const late=instLateList(),mon=instMonthList(st.mk),nd=notesDue();
+  const lateS=r2(sum(late.map(x=>x.it.amount))),monS=r2(sum(mon.map(x=>x.it.amount)));
+  let h='';
+  if(mon.length||late.length){
+    h+=`<div class="card" data-act="tab" data-v="plans" style="cursor:pointer;margin-top:10px">
+      <div class="card-h"><div class="card-t">🧾 أقساط ${shortMonth(st.mk)}</div>
+        <div class="card-x num" style="font-weight:800;color:${lateS?'var(--bad)':'var(--ink)'}">${plain(monS)}</div></div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7">${late.length?('<b style="color:var(--bad)">'+late.length+' قسط متأخر</b> · '):''}${mon.length} قسط مستحق الشهر ده${st.instRes?' · محجوز من المتاح <b class="num">'+plain(st.instRes)+'</b>':''}</div>
+    </div>`;
+  }
+  if(nd.length){
+    h+=`<div class="card" data-act="tab" data-v="notes" style="cursor:pointer;margin-top:10px">
+      <div class="card-h"><div class="card-t">📝 ملاحظات مستحقة</div><div class="card-x num">${nd.length}</div></div>
+      <div style="font-size:12px;color:var(--muted)">${esc(nd[0].title||nd[0].body||'')}</div>
+    </div>`;
+  }
+  return h;
+}
+
+Object.assign(ACT,{
+  instRes:el=>{D.set.instReserve=el.dataset.v==='1'?1:0;save();render()}
+});
 
 </script>
 </body>
